@@ -32,4 +32,4 @@
 - Confirm cached products render, then confirm product updates appear after admin changes.
 - Test login, product search/filter, cart, COD, Razorpay test payment, webhook, order status, returns, reviews, admin roles, and seller permissions.
 - Check browser console and Vercel function logs.
-- A 2-second load target depends on hosting, network, device, Firebase response time, and image sizes; ZIP-only checks cannot guarantee it.updat
+- A 2-second load target depends on hosting, network, device, Firebase response time, and image sizes; ZIP-only checks cannot guarantee it.ok
