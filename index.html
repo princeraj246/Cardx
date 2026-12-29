@@ -3896,4 +3896,39 @@ window.cxWelcome=function(name){
   const b=d.querySelector('button');b.onclick=()=>d.remove();b.focus();
 };
 </script>
-</body></html>
+<script>
+(function(){
+  const VAPID='YAHAN_PUBLIC_KEY';
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return;
+  if(Notification.permission==='denied')return;
+
+  const b=document.createElement('button');
+  b.textContent='🔔 Offers ki notification chalu karein';
+  b.style.cssText='position:fixed;left:12px;bottom:90px;z-index:9999;padding:10px 14px;border:0;border-radius:24px;background:#111;color:#fff;font-size:14px';
+
+  async function save(){
+    const {db}=await loadFb();
+    if(!firebase.messaging){
+      await new Promise((ok,no)=>{const s=document.createElement('script');
+        s.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js';
+        s.onload=ok;s.onerror=no;document.head.appendChild(s);});
+    }
+    const reg=await navigator.serviceWorker.ready;
+    const token=await firebase.messaging().getToken({vapidKey:VAPID,serviceWorkerRegistration:reg});
+    await db.collection('pushTokens').doc(token).set({token,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  }
+
+  b.onclick=async()=>{
+    try{
+      if(await Notification.requestPermission()!=='granted'){b.remove();return;}
+      b.textContent='Ruko...';
+      await save();
+      b.textContent='✅ Chalu ho gaya';
+      setTimeout(()=>b.remove(),2000);
+    }catch(e){console.warn(e);b.textContent='Dobara try karein';}
+  };
+
+  if(Notification.permission==='granted')save().catch(e=>console.warn(e));
+  else document.body.appendChild(b);
+})();
+</script></body></html>
