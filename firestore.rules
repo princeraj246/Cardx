@@ -1,0 +1,76 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function mail() { return signed() ? request.auth.token.email.lower() : ''; }
+    function owner() { return mail() == 'rajp58795@gmail.com'; }
+    function team() {
+      return owner()
+        || mail() in ['manirajkumarmanirajkumar091@gmail.com', 'anshukumar9241660826@gmail.com']
+        || (signed() && exists(/databases/$(database)/documents/team/$(mail())));
+    }
+    function mine() { return signed() && resource.data.uid == request.auth.uid; }
+
+    match /products/{id} { allow read: if true; allow write: if team(); }
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if id == 'teamPosts' ? owner() : team();
+    }
+    // Order sirf server banata hai
+    match /orders/{id} {
+      allow get: if resource == null || team()
+        || ('uid' in resource.data && mine())
+        // purane order (bina uid): sirf wahi mobile number wala logged-in customer
+        || (signed() && !('uid' in resource.data) && 'account' in resource.data
+            && mail() == resource.data.account.phone + '@phone.cardx.app');
+      allow list: if team() || mine();
+      allow update, delete: if team();
+    }
+    match /pendingPay/{id} { allow read, write: if false; }
+    match /reviews/{id} { allow read: if true; allow delete: if team(); }
+    match /returns/{id} {
+      // Return requests can contain customer contact/address details.
+      // Customers may read only their own records; team may read all.
+      allow get: if team() || mine();
+      allow list: if team() || (signed() && resource.data.uid == request.auth.uid);
+      allow create: if signed()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'Requested';
+      allow update, delete: if team();
+    }
+    match /logins/{id} {
+      allow create: if signed() && mail() == request.resource.data.phone + '@phone.cardx.app';
+      allow read: if team();
+    }
+    match /refRewards/{code} { allow get: if true; allow write: if team(); }
+    match /memberTier/{ph} { allow get: if true; allow list, write: if team(); }
+    match /memberStars/{ph} { allow read, write: if team(); }
+    match /sellers/{id} { allow read, write: if team(); }
+    match /ordercost/{id} { allow read, write: if team(); }
+    match /activity/{id} { allow read, write: if team(); }
+    match /team/{email} {
+      allow read: if owner() || (signed() && mail() == email);
+      allow write: if owner();
+    }
+    match /sellerAccounts/{uid} {
+      allow read: if team() || (signed() && request.auth.uid == uid);
+      allow create: if signed() && request.auth.uid == uid && request.resource.data.status == 'pending';
+      allow update: if team() || (signed() && request.auth.uid == uid
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status']));
+    }
+    match /sellerProducts/{id} {
+      allow read: if team() || mine();
+      allow create: if signed() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending';
+      allow update: if team() || (mine() && request.resource.data.uid == resource.data.uid
+        && (request.resource.data.status == 'pending'
+            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stockOut'])));
+      allow delete: if team() || mine();
+    }
+    match /sellerOrders/{id} {
+      allow read: if team() || mine() || (resource == null && signed());
+      allow create, delete: if team();
+      allow update: if team() || (mine()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'tracking']));
+    }
+  }
+}
