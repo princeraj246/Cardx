@@ -3761,6 +3761,16 @@ window.logLogin=function(u,type){if(!u)return;cust().then(c=>c.auth.currentUser&
 /* ----- Order: price aur payment server check karta hai ----- */
 const PEND='cardx_pending_rzp';
 const pend=()=>{const a=jparse(LS.get(PEND),[]);return Array.isArray(a)?a:[];};
+/* Order success: hara tick */
+function cxSuccess(id){
+  const old=document.getElementById('cxOk');if(old)old.remove();
+  if(!document.getElementById('cxOkCss')){const c=document.createElement('style');c.id='cxOkCss';c.textContent='#cxOk{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px}#cxOk .bx{background:#fff;color:#111;border-radius:20px;padding:28px 22px;width:100%;max-width:340px;text-align:center;animation:cxPop .35s ease-out}#cxOk svg{width:96px;height:96px}#cxOk circle,#cxOk path{fill:none;stroke:#16a34a;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:160;stroke-dashoffset:160;animation:cxDraw .6s ease-out forwards}#cxOk path{animation-delay:.5s}#cxOk h2{margin:14px 0 6px;font-size:22px;color:#111}#cxOk p{margin:0 0 6px;font-size:15px;color:#444;word-break:break-all}#cxOk button{margin-top:14px;width:100%;border:0;border-radius:12px;padding:13px;background:#16a34a;color:#fff;font-size:16px;font-weight:700}@keyframes cxDraw{to{stroke-dashoffset:0}}@keyframes cxPop{from{transform:scale(.8);opacity:0}}';document.head.appendChild(c);}
+  const d=document.createElement('div');d.id='cxOk';d.setAttribute('role','dialog');
+  d.innerHTML='<div class="bx"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="25"/><path d="M16 29l8 8 16-17"/></svg><h2>Badhai ho! 🎉</h2><p>Aapka order place ho gaya.</p><p class="oid"></p><button type="button">Order dekho</button></div>';
+  d.querySelector('.oid').textContent='Order ID: '+id;
+  d.querySelector('button').onclick=()=>d.remove();
+  document.body.appendChild(d);
+}
 function placed(id,total,n){
   const u=getUser()||{},mine=myOrdersLocal();
   if(!mine.some(o=>o.id===id))mine.unshift({id,t:Date.now(),total,phone:u.phone,tracked:true,items:n});
@@ -3768,6 +3778,7 @@ function placed(id,total,n){
   const users=getUsers();if(users[u.phone]&&users[u.phone].refBy){users[u.phone].refPaid=true;lsSet('cardx_users',JSON.stringify(users));}
   cart=[];saveCart();updateBag();closeModal('checkoutModal');openOrders(id);
   showMsg('ordMsg','🎉 Order place ho gaya! Order ID: '+id,'ok');
+  cxSuccess(id);
 }
 async function payWithRazorpay(o,name,phone){
   await withTimeout(loadRzp(),15000);
