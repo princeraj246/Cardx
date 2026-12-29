@@ -44,3 +44,22 @@ self.addEventListener('fetch', event => {
     })());
   }
 });
+// ===== Push notification =====
+self.addEventListener('push', event => {
+  let msg = {};
+  try { msg = event.data.json(); } catch (e) {}
+  const d = msg.data || msg;
+  event.waitUntil(self.registration.showNotification(d.title || 'CardX', {
+    body: d.body || '',
+    icon: d.icon || './icon-192.png',
+    image: d.image || undefined,
+    data: { url: d.url || './' }
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  let url = new URL(event.notification.data?.url || './', self.location.href);
+  if (url.origin !== self.location.origin) url = new URL('./', self.location.href);
+  event.waitUntil(self.clients.openWindow(url.href));
+});
