@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://cardxvercelready.vercel.app/sitemap.xml
